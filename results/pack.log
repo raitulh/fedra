@@ -1,0 +1,15 @@
+Preparing to run yowasp-ecppack. This might take a while...
+Preparing to run yowasp-ecpunpack. This might take a while...
+bitstream size: 3580992 bits
+bitstream: reset crc
+bitstream: device ID: 0x41113043
+bitstream: set control reg 0 to 0x40000000
+bitstream: init address
+bitstream: write compression dictionary: 0x60 0x06 0x18 0x50 0x11 0x05 0xa0 0x41
+bitstream: Compressed bitstream found
+bitstream: settings: 91 33 ee
+bitstream: reading 13294 config frames (with 1 dummy bytes)
+bitstream: set USERCODE to 0x00000000
+bitstream: program DONE
+Internal clock timing [{'achieved': 32.81163024902344, 'constraint': 100}]
+PASS offline byte-for-byte bitstream round trip 447624

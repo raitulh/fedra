@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raitul X4 · Inference lab</title>
+<style>
+:root{--paper:#f1f6f8;--ink:#102c3f;--teal:#007768;--blue:#5164a5;--hot:#ab4520;--rule:#d3e4ec;--muted:#506879;--unit:clamp(18px,3vw,34px)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header{max-width:1100px;margin:auto;width:92%}
+header,.line,.tools,.foot,.traceTitle,.pager,.filters{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:24px 0 20px}header b{font-size:21px;letter-spacing:-.045em;display:flex;align-items:center;gap:12px}
+svg{width:39px;height:39px;display:block}small,.label,p,.foot{font-size:14px;color:var(--muted)}h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3vw,32px);letter-spacing:-.04em;line-height:1.15}h2{font-size:23px;letter-spacing:-.035em}
+p{margin-top:6px;max-width:74ch}button,select{font:inherit;font-size:14px;font-weight:600;color:var(--ink);border:1px solid #bcd1dd;background:white;border-radius:8px;padding:9px 12px;min-height:41px;cursor:pointer}
+button:hover,select:hover{background:#e7f3f4;border-color:var(--teal)}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #20a79a;outline-offset:3px}
+section{background:white;border:1px solid var(--rule);border-radius:18px;padding:var(--unit);margin-bottom:18px}
+.filters{gap:12px}.filters label{font-size:13px;color:var(--muted);display:grid;gap:4px}.filters select{max-width:100%}
+.compare{display:grid;grid-template-columns:27% 1fr;align-items:center;gap:22px;margin-top:28px}
+#ratio{display:block;font-size:clamp(48px,6vw,70px);font-weight:650;letter-spacing:-.065em;line-height:1.1;color:var(--teal)}
+#saving{font-weight:550;margin-top:4px} .bar{height:21px;background:var(--paper);border-radius:5px;overflow:hidden;margin-top:6px}
+.bar span{height:100%;display:block;background:var(--blue);border-radius:5px;transition:width .3s ease}.bar.dual span{background:var(--teal)}
+.rows{display:grid;gap:14px}.rows .line{font-size:15px}.line b{font-weight:650}
+.note{border-top:1px solid var(--rule);margin-top:24px;padding-top:14px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+#detail{flex:1;min-width:200px}.traceTitle>div:last-child{text-align:right;font-size:14px;color:var(--muted)}
+#acc{display:block;font-size:28px;line-height:1.1;letter-spacing:-.04em;color:var(--ink)}.trace{display:grid;grid-template-columns:220px 1fr 1.05fr;gap:clamp(20px,4vw,54px);align-items:center;margin:26px 0 22px}
+.canvasArea{display:grid;justify-items:center;gap:12px}canvas{border-radius:12px;width:100%;max-width:224px;aspect-ratio:1;touch-action:none;cursor:crosshair;display:block}
+.pager{gap:8px;justify-content:center}.pager button{min-width:42px;padding:7px}#info{font-size:13px}
+#verdict{font-weight:650;color:var(--teal);font-size:16px}#verdict.error{color:var(--hot)}
+#digit{font-size:72px;letter-spacing:-.075em;line-height:1.1}#activations{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px;max-width:248px}
+#activations i{aspect-ratio:1.32;border-radius:3px}#hidden{margin-top:22px}
+.score{display:grid;grid-template-columns:18px 1fr 64px;align-items:center;gap:10px;font:13px/1.87 ui-monospace,monospace}
+.score b{text-align:right;font-weight:500}.score div{background:var(--paper);position:relative;height:10px;border-radius:3px}
+.score div:after{position:absolute;content:"";background:#a9bec8;top:-2px;bottom:-2px;width:1px;left:50%}
+.score i{background:var(--blue);height:100%;position:absolute;border-radius:2px}.win i{background:var(--teal)}.win,.win b{font-weight:bold;color:var(--teal)}
+.tools{border-top:1px solid var(--rule);padding-top:18px}.scrub{display:flex;align-items:center;gap:16px;flex:1;min-width:min(260px,100%)}
+input{accent-color:var(--teal);min-height:36px;flex:1;min-width:80px}#mode{min-height:41px;border:1px solid var(--ink);background:var(--ink);color:white}
+.foot{margin:12px 2px 30px;align-items:flex-start}.foot span{max-width:68ch}a{color:var(--teal)}
+@media(max-width:820px){.trace{grid-template-columns:1fr 1fr}.trace>div:last-child{grid-column:1/-1}.compare{grid-template-columns:1fr 2fr}.traceTitle>div:last-child{text-align:left}.filters{justify-content:flex-start}}
+@media(max-width:580px){header{padding:15px 0;gap:4px}header small{display:none}section{border-radius:14px}.filters{flex-wrap:nowrap;gap:8px}.filters label:last-child{min-width:0}select{padding:8px 6px;font-size:13px}.compare{grid-template-columns:1fr;margin-top:18px;gap:18px}.trace{grid-template-columns:1fr;gap:20px}.readout{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}#hidden{margin:0}#digit{font-size:58px}.traceTitle>div:last-child{display:flex;align-items:center;gap:8px}.tools .scrub{flex-basis:100%}.tools{gap:8px}#acc{font-size:20px}.foot{font-size:13px}.line{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><b><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#102c3f"/><path d="M8 10h5l7 7 7-7h5L22 20l10 10h-5l-7-7-7 7H8l10-10z" fill="#7dedcf"/><circle cx="20" cy="20" r="2" fill="white"/></svg>Raitul X4 <span style="font-weight:400">Inference lab</span></b><small>Offline · Verilator RTL results</small></header>
+<main>
+<section>
+<div class="line"><div><h1>One core or two?</h1><p>Compare clock cycles for the same batch of digits.</p></div>
+<div class="filters">
+<label>Images<select id="batch" aria-label="Images in batch"></select></label>
+<label>Input and memory<select id="profile"><option>INT8 · cold start</option><option>INT8 · cached model</option><option>INT8 · memory stalls</option><option>FP16 → INT8 · cold</option><option>BF16 → INT8 · cold</option></select></label></div></div>
+<div class="compare">
+<div aria-live="polite"><span class="label">Cycle ratio</span><strong id="ratio"></strong><div id="saving"></div></div>
+<div class="rows">
+<div><div class="line"><b>One core</b><span id="t1"></span></div><div class="bar"><span id="b1"></span></div></div>
+<div><div class="line"><b>Two cores</b><span id="t2"></span></div><div class="bar dual"><span id="b2"></span></div></div></div></div>
+<div class="note"><b>Two-core run</b><span id="detail"></span></div>
+<p id="hint"></p>
+</section>
+<section>
+<div class="traceTitle"><div><h2>Inspect a prediction</h2><p>Explore the full test set or draw an 8 × 8 digit to run the local model.</p></div><div><b id="acc"></b>353 of 360 held-out digits</div></div>
+<div class="trace">
+<div class="canvasArea"><canvas width="400" height="400" tabindex="0" id="grid" aria-label="Digit pixels. Use arrows and Space to edit."></canvas>
+<div class="pager"><button aria-label="Previous sample" id="prev">←</button><span id="info"></span><button aria-label="Next sample" id="next">→</button></div></div>
+<div class="readout"><div><div class="label" id="source">RTL prediction</div><b id="digit"></b><div id="verdict"></div></div><div id="hidden"><div class="label">32 hidden activations</div><div id="activations"></div><p>Brighter cells are more active.</p></div></div>
+<div><div class="line"><b>Class scores</b><small>Signed logits</small></div><div id="scores"></div></div></div>
+<div class="tools"><label class="scrub">Sample <span id="counter"></span><input type="range" id="seek" min="1" max="360" value="1" aria-label="Select sample"></label>
+<button id="mistake">Next error</button><button id="clear">Clear grid</button><button id="mode">Restore sample</button></div>
+<p>Drawing runs a JavaScript copy of the integer model. Selecting a sample restores its saved hardware simulation.</p>
+</section>
+<div class="foot"><span>Cycles exclude host transfers. These measurements compare X4 scheduling modes in simulation. Board throughput and GPU comparisons require separate tests.</span><span><a href="https://doi.org/10.24432/C50P49">UCI Digits</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>E. Alpaydin &amp; C. Kaynak, 1998</span></div>
+</main>
+<script>
+'use strict';
+const [bench,samples,model]=__RESULTS__;
+const $=s=>document.getElementById(s),fmt=n=>n.toLocaleString('en-US'),put=(s,t)=>$(s).textContent=t;
+const batch=$('batch'),profile=$('profile'),grid=$('grid'),ctx=grid.getContext('2d');
+for(const n of new Set(bench.map(r=>r[0])))batch.add(new Option(n,n));
+batch.value='360';
+function compare(){
+ const n=+batch.value,mode=profile.selectedIndex,records=bench.filter(r=>r[0]===n&&r[1]===mode).sort((a,b)=>a[2]-b[2]);
+ const a=records[0][3],b=records[1][3],c=records[1][4],wait=records[1][5];
+ put('ratio',(a/b).toFixed(3)+'×');
+ put('saving',a===b?'Same cycle count':(100*(1-b/a)).toFixed(2)+'% fewer cycles');
+ [a,b].forEach((v,i)=>{put('t'+(i+1),fmt(v)+' cycles');$('b'+(i+1)).style.width=100*v/Math.max(a,b)+'%'});
+ put('detail',fmt(c)+' compute cycles  ·  '+fmt(b-c-wait)+' memory transfers  ·  '+fmt(wait)+' wait cycles');
+ put('hint',(n===1?'Only one input is available, so the second core stays idle. ':n%2?'The final image runs alone. ':'The two cores process different images in each pair. ')+['A cold start loads 409 model words.','Cached weights save 409 reads.','Randomized memory waits use seed 729.','Inputs convert to INT8 before multiplication.','Inputs convert to INT8 before multiplication.'][mode]);
+}
+batch.onchange=profile.onchange=compare;compare();
+function infer(pix){
+ const dense=(x,w,b)=>b.map((v,j)=>x.reduce((a,f,i)=>(a+f*w[i][j])|0,v));
+ const h=dense(pix.map(v=>4*v-32),model.w1,model.b1).map(v=>Math.min(127,Math.max(0,Math.floor(v/(2**model.shift)+.5))));
+ const l=dense(h,model.w2,model.b2);return [l.indexOf(Math.max(...l)),l,h];
+}
+let idx=0,pixels=[],custom=false,cursor=-1,drawing=false,eraser=false;
+function paint(){
+ ctx.fillStyle='#102c3f';ctx.fillRect(0,0,400,400);
+ pixels.forEach((v,i)=>{let x=14+47*(i%8),y=14+47*Math.floor(i/8);
+ ctx.fillStyle='rgba(130,255,221,'+(.07+.93*v/16)+')';ctx.fillRect(x,y,43,43);
+ if(i===cursor){ctx.lineWidth=3;ctx.strokeStyle='white';ctx.strokeRect(x,y,43,43)}});
+}
+function render(){
+ const [id,,truth,...saved]=samples[idx],[pred,logits,h]=custom?infer(pixels):saved;
+ paint();put('info',custom?'Custom input':'Digit #'+id);
+ put('source',custom?'Local prediction':'RTL prediction');put('digit',pred);
+ put('verdict',custom?'Drawing mode':(truth===pred?'Correct':'Error')+' · label '+truth);
+ $('verdict').className=!custom&&truth!==pred?'error':'';
+ const max=Math.max(1,...logits.map(Math.abs));
+ $('scores').innerHTML=logits.map((v,i)=>'<div class="score '+(pred===i?'win':'')+'"><span>'+i+'</span><div><i style="left:'+(50+Math.min(v,0)*50/max)+'%;width:'+Math.abs(v)*50/max+'%"></i></div><b>'+fmt(v)+'</b></div>').join('');
+ $('activations').innerHTML=h.map((v,i)=>'<i title="Unit '+(i+1)+' = '+v+'" style="background:rgb('+(16+Math.round(96*v/127))+','+(44+Math.round(206*v/127))+','+(63+Math.round(160*v/127))+')"></i>').join('');
+ put('counter',(idx+1)+' / '+samples.length);$('seek').value=idx+1;
+}
+function show(i){idx=(i+samples.length)%samples.length;pixels=samples[idx][1].slice();cursor=-1;custom=false;render()}
+$('seek').oninput=e=>show(+e.target.value-1);$('next').onclick=()=>show(idx+1);$('prev').onclick=()=>show(idx-1);
+$('mode').onclick=()=>show(idx);$('clear').onclick=()=>{pixels.fill(0);custom=true;render()};
+$('mistake').onclick=()=>{for(let j=1;j<=samples.length;j++){let i=(idx+j)%samples.length;if(samples[i][2]!==samples[i][3]){show(i);return}}};
+function hit(e){const r=grid.getBoundingClientRect(),cell=x=>Math.min(7,Math.max(0,Math.floor((x*400-12)/47)));return cell((e.clientX-r.left)/r.width)+8*cell((e.clientY-r.top)/r.height)}
+function draw(e){custom=true;cursor=-1;pixels[hit(e)]=eraser?0:16;render()}
+grid.onpointerdown=e=>{grid.setPointerCapture(e.pointerId);drawing=true;eraser=pixels[hit(e)]>=12;draw(e)};
+grid.onpointermove=e=>{if(drawing)draw(e)};grid.onlostpointercapture=grid.onpointerup=grid.onpointercancel=()=>drawing=false;
+grid.onkeydown=e=>{const steps={ArrowDown:8,ArrowUp:-8,ArrowLeft:-1,ArrowRight:1};
+ if(e.key in steps||e.key===' '){e.preventDefault();cursor=Math.max(cursor,0);
+ if(e.key===' '){custom=true;pixels[cursor]=pixels[cursor]>=8?0:16}else cursor=(cursor+steps[e.key]+64)%64;render()}};
+grid.onblur=()=>{cursor=-1;paint()};
+put('acc',(100*samples.filter(s=>s[2]===s[3]).length/samples.length).toFixed(2)+'%');show(0);
+</script></body></html>

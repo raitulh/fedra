@@ -1,4 +1,4 @@
-name: X4 simulation and UART verification
+name: X4 offline lab and release verification
 on:
   push:
     branches: [main]
@@ -20,48 +20,136 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install -r requirements-eda.txt ruff==0.17.8 clang-format==23.1.8
-          ruff check --select I,F401 --fix sw tests demo.py
-          ruff format sw tests demo.py
-          clang-format -i tests/*.cpp
-          mkdir -p build results
-          python demo.py --count 3 --export examples/three-int8.bin
-          make -j2 V=verilator-cli JOBS=2 sim quant serial build/dot/Vx4_dot dot-synth
-          make V=verilator-cli lint
-          python tests/verify.py | tee results/verify.log
-          python tests/uart_test.py build/serial8/Vx4_uart | tee results/serial8.log
-          make V=verilator-cli serial UART_TICKS=217
-          python tests/uart_test.py build/serial217/Vx4_uart | tee results/serial217.log
-          make V=verilator-cli dot-test | tee results/dotcheck.log
-          cat results/serial8.log results/dotcheck.log results/verify.log | grep '^PASS' >results/regression.log
-          python tests/board_bench.py build/serial8/Vx4_uart | tee results/board_bench.log
-          cp build/{bench.csv,predictions.csv,board_bench.csv,dot_cells.txt} results/
-          python demo.py --sim
-          python demo.py --sim --single
-          python demo.py --sim --format bf16 --count 15 --warm --wait-seed 729
-          wc -c results/*.csv examples/*.bin
-          head -2 results/predictions.csv
+          python -m pip install ruff==0.17.8 playwright
+          ruff check --select F401,I --fix tools/lab.py tools/check_x3.py tests/archive_test.py quickcheck.py
+          ruff format tools/lab.py tools/check_x3.py tests/archive_test.py quickcheck.py
+          python tests/archive_test.py
+          python tools/lab.py
+          wc -c Raitul-X4-Lab.html
+          sha256sum Raitul-X4-Lab.html
+          python - <<'PY' | tee results/lab-test.log
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import shutil
+          with sync_playwright() as p:
+              browser=p.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+              for w,h in [(1250,1100),(390,845)]:
+                  page=browser.new_page(viewport={'width':w,'height':h})
+                  errors=[]
+                  page.on("pageerror",lambda e:errors.append(str(e)))
+                  page.goto(Path("Raitul-X4-Lab.html").resolve().as_uri())
+                  assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                  assert page.evaluate("samples.every(s=>JSON.stringify(infer(s[1]))===JSON.stringify(s.slice(3)))")
+                  assert page.inner_text('#t2')=='76,009 cycles'
+                  print(w,page.inner_text('#ratio'),page.inner_text('#saving'))
+                  for i in range(5):
+                      page.select_option('#profile',index=i)
+                      for n in ['1','2','3','8','15','16','359','360']:
+                          page.select_option('#batch',n)
+                          assert page.evaluate("bench.filter(r=>r[0]===+batch.value&&r[1]===profile.selectedIndex).every(r=>$('t'+r[2]).textContent===fmt(r[3])+' cycles')")
+                  page.click('#mistake')
+                  assert 'Error' in page.inner_text('#verdict')
+                  page.click('#clear')
+                  page.click('#grid',position={'x':100,'y':100})
+                  assert page.evaluate('pixels.reduce((a,b)=>a+b)')==16
+                  page.locator('#grid').press('ArrowRight')
+                  page.locator('#grid').press('Space')
+                  assert page.evaluate('pixels.reduce((a,b)=>a+b)')==32
+                  page.click('#mode')
+                  assert page.inner_text('#source')=='RTL prediction'
+                  page.click('#next');page.click('#prev')
+                  assert 'Error' in page.inner_text('#verdict')
+                  assert not errors,errors
+                  print("PASS all 360 JS model outputs, 40 benchmark pairs, navigation and edits at width",w)
+              browser.close()
+          PY
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          paths="""Makefile
+          README.md
+          Raitul-X4-Lab.html
+          demo.py
+          docs/architecture.md
+          docs/verification.md
+          examples/heldout.json
+          examples/mlp.json
+          examples/three-int8.bin
+          examples/train_indices.json
+          fpga/README.md
+          fpga/X4-ULX3S-85F-v20.bit
+          fpga/ulx3s-v20.lpf
+          quickcheck.py
+          reference/systolic_pe_v5.sv
+          requirements-eda.txt
+          requirements-train.txt
+          results/bench.csv
+          results/board_bench.csv
+          results/board_bench.log
+          results/board_cells.txt
+          results/cells.txt
+          results/dot_cells.txt
+          results/dotcheck.log
+          results/lab-test.log
+          results/pack.log
+          results/predictions.csv
+          results/regression.log
+          results/route.json
+          results/route.log
+          results/serial217.log
+          results/serial8.log
+          results/train.log
+          results/verify.log
+          rtl/files.f
+          rtl/raitul_x4.sv
+          rtl/rst_sync.sv
+          rtl/x4_core.sv
+          rtl/x4_dot.sv
+          rtl/x4_pe.sv
+          rtl/x4_quant.sv
+          rtl/x4_uart.sv
+          sw/__init__.py
+          sw/compiler.py
+          sw/runtime.py
+          sw/uart.py
+          tests/archive_test.py
+          tests/board_bench.py
+          tests/dot.cpp
+          tests/dot_test.py
+          tests/quant.cpp
+          tests/serial.cpp
+          tests/system.cpp
+          tests/uart_test.py
+          tests/verify.py
+          tools/board.sh
+          tools/board_synth.py
+          tools/check_x3.py
+          tools/dot_synth.py
+          tools/lab.py
+          tools/lab.template.html
+          tools/pack.py
+          tools/synth.py
+          tools/train.py""".splitlines()
+          assert len(paths)==len(set(paths))==64
+          Path('SHA256SUMS').write_text("".join(hashlib.sha256(Path(f).read_bytes()).hexdigest()+"  "+f+"\n" for f in paths))
+          PY
+          python quickcheck.py
+          python demo.py
+          sha256sum -c SHA256SUMS
+          wc -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: output
           if-no-files-found: error
           retention-days: 1
           path: |
-            examples/three-int8.bin
-            results/verify.log
-            results/serial8.log
-            results/serial217.log
-            results/dotcheck.log
-            results/regression.log
-            results/board_bench.log
-            results/bench.csv
-            results/predictions.csv
-            results/board_bench.csv
-            results/dot_cells.txt
-            tests/*.cpp
-            tests/*.py
-            sw/*.py
-            demo.py
+            tools/lab.py
+            tools/check_x3.py
+            tests/archive_test.py
+            quickcheck.py
+            Raitul-X4-Lab.html
+            results/lab-test.log
+            SHA256SUMS
   publish:
     needs: build
     runs-on: ubuntu-24.04
@@ -77,9 +165,9 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- examples/three-int8.bin results/verify.log results/serial8.log results/serial217.log results/dotcheck.log results/regression.log results/board_bench.log results/bench.csv results/predictions.csv results/board_bench.csv results/dot_cells.txt tests/*.cpp tests/*.py sw/*.py demo.py
+          git add -- tools/lab.py tools/check_x3.py tests/archive_test.py quickcheck.py Raitul-X4-Lab.html results/lab-test.log SHA256SUMS
           git diff --cached --quiet && exit 0
-          git commit -m "Record X4 simulation and UART verification outputs"
+          git commit -m "Record X4 offline lab and release verification outputs"
           git rev-parse HEAD
           git rev-parse HEAD^{tree}
           git push origin HEAD:main

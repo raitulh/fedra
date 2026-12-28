@@ -1,0 +1,74 @@
+name: X4 model and FPGA rebuild
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/restore.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build results examples
+          python -m pip install -r requirements-eda.txt -r requirements-train.txt
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python tools/train.py | tee results/train.log
+          python tools/synth.py >build/synthesis.log 2>&1 || { tail -45 build/synthesis.log; exit 1; }
+          sh tools/board.sh 2>&1 | tee results/pack.log || { tail -35 build/board_synthesis.log; tail -25 build/route.log; exit 1; }
+          cp build/{cells.txt,board_cells.txt,route.json,route.log} results/
+          cp build/X4-ULX3S-85F-v20.bit fpga/
+          cmp build/repacked.bit fpga/X4-ULX3S-85F-v20.bit
+          python - <<'PY'
+          from pathlib import Path
+          import pyosys
+          for ext in ['json','log']:
+              p=Path('results/route.'+ext)
+              p.write_text(p.read_text().replace(str(Path(pyosys.__file__).parent / 'share'),'YOSYS_SHARE'))
+          PY
+          wc -c examples/* fpga/*.bit
+          cat results/board_cells.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: output
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            examples/*.json
+            fpga/X4-ULX3S-85F-v20.bit
+            results/board_cells.txt
+            results/cells.txt
+            results/route.json
+            results/route.log
+            results/pack.log
+            results/train.log
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: output
+      - name: Commit generated files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- examples/*.json fpga/X4-ULX3S-85F-v20.bit results/board_cells.txt results/cells.txt results/route.json results/route.log results/pack.log results/train.log
+          git diff --cached --quiet && exit 0
+          git commit -m "Record X4 model and FPGA rebuild outputs"
+          git rev-parse HEAD
+          git rev-parse HEAD^{tree}
+          git push origin HEAD:main

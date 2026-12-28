@@ -1,0 +1,9 @@
+# Reference pin locations from https://github.com/ulx3s/blink/blob/main/ulx3s_v20.lpf
+LOCATE COMP "clk" SITE "G2";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33 PULLMODE=NONE;
+LOCATE COMP "arst_n" SITE "D6";
+IOBUF PORT "arst_n" IO_TYPE=LVCMOS33 PULLMODE=UP;
+LOCATE COMP "rx" SITE "M1";
+IOBUF PORT "rx" IO_TYPE=LVCMOS33 PULLMODE=UP;
+LOCATE COMP "tx" SITE "L4";
+IOBUF PORT "tx" IO_TYPE=LVCMOS33 PULLMODE=UP DRIVE=4;

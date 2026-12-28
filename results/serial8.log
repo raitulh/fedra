@@ -1,0 +1,4 @@
+PASS 3 int8 {'cycles': 1661, 'reads': 433, 'writes': 39, 'stalls': 433, 'compute': 756, 'resident': 1}
+PASS 1 fp16 {'cycles': 423, 'reads': 16, 'writes': 13, 'stalls': 16, 'compute': 378, 'resident': 1}
+PASS 16 bf16 {'cycles': 3744, 'reads': 256, 'writes': 208, 'stalls': 256, 'compute': 3024, 'resident': 1}
+PASS build/serial8/Vx4_uart serial transactions 3379

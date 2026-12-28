@@ -1,0 +1,4 @@
+PASS every binary16 and bfloat16 input pattern 131072
+PASS 20 hardware fault checks and 5 compiler rejection tests
+PASS 64 extra model shapes, both core modes, variable wait states, ties and signed overflow
+PASS 80 batch configurations, predictions 353 of 360

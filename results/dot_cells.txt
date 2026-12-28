@@ -1,0 +1,21 @@
+
+4. Printing statistics.
+
+=== x4_dot ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     1807 wires
+     4227 wire bits
+     1807 public wires
+     4227 public wire bits
+       12 ports
+       73 port bits
+     2497 cells
+       77   CCU2C
+        2   L6MUX21
+     1693   LUT4
+        1   MULT18X18D
+       49   PFUMX
+      675   TRELLIS_FF
+

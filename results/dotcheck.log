@@ -1,0 +1,2 @@
+python3 tests/dot_test.py
+PASS 5484 dot transactions including nonfinite data, mixed formats, ties, length guard, backpressure and recovery

@@ -1,0 +1,4 @@
+1250 1.895× 47.23% fewer cycles
+PASS all 360 JS model outputs, 40 benchmark pairs, navigation and edits at width 1250
+390 1.895× 47.23% fewer cycles
+PASS all 360 JS model outputs, 40 benchmark pairs, navigation and edits at width 390

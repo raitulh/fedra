@@ -1,4 +1,4 @@
-name: X4 model and FPGA rebuild
+name: X4 simulation and UART verification
 on:
   push:
     branches: [main]
@@ -20,37 +20,48 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build results examples
-          python -m pip install -r requirements-eda.txt -r requirements-train.txt
-          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python tools/train.py | tee results/train.log
-          python tools/synth.py >build/synthesis.log 2>&1 || { tail -45 build/synthesis.log; exit 1; }
-          sh tools/board.sh 2>&1 | tee results/pack.log || { tail -35 build/board_synthesis.log; tail -25 build/route.log; exit 1; }
-          cp build/{cells.txt,board_cells.txt,route.json,route.log} results/
-          cp build/X4-ULX3S-85F-v20.bit fpga/
-          cmp build/repacked.bit fpga/X4-ULX3S-85F-v20.bit
-          python - <<'PY'
-          from pathlib import Path
-          import pyosys
-          for ext in ['json','log']:
-              p=Path('results/route.'+ext)
-              p.write_text(p.read_text().replace(str(Path(pyosys.__file__).parent / 'share'),'YOSYS_SHARE'))
-          PY
-          wc -c examples/* fpga/*.bit
-          cat results/board_cells.txt
+          python -m pip install -r requirements-eda.txt ruff==0.17.8 clang-format==23.1.8
+          ruff check --select I,F401 --fix sw tests demo.py
+          ruff format sw tests demo.py
+          clang-format -i tests/*.cpp
+          mkdir -p build results
+          python demo.py --count 3 --export examples/three-int8.bin
+          make -j2 V=verilator-cli JOBS=2 sim quant serial build/dot/Vx4_dot dot-synth
+          make V=verilator-cli lint
+          python tests/verify.py | tee results/verify.log
+          python tests/uart_test.py build/serial8/Vx4_uart | tee results/serial8.log
+          make V=verilator-cli serial UART_TICKS=217
+          python tests/uart_test.py build/serial217/Vx4_uart | tee results/serial217.log
+          make V=verilator-cli dot-test | tee results/dotcheck.log
+          cat results/serial8.log results/dotcheck.log results/verify.log | grep '^PASS' >results/regression.log
+          python tests/board_bench.py build/serial8/Vx4_uart | tee results/board_bench.log
+          cp build/{bench.csv,predictions.csv,board_bench.csv,dot_cells.txt} results/
+          python demo.py --sim
+          python demo.py --sim --single
+          python demo.py --sim --format bf16 --count 15 --warm --wait-seed 729
+          wc -c results/*.csv examples/*.bin
+          head -2 results/predictions.csv
       - uses: actions/upload-artifact@v4
         with:
           name: output
           if-no-files-found: error
           retention-days: 1
           path: |
-            examples/*.json
-            fpga/X4-ULX3S-85F-v20.bit
-            results/board_cells.txt
-            results/cells.txt
-            results/route.json
-            results/route.log
-            results/pack.log
-            results/train.log
+            examples/three-int8.bin
+            results/verify.log
+            results/serial8.log
+            results/serial217.log
+            results/dotcheck.log
+            results/regression.log
+            results/board_bench.log
+            results/bench.csv
+            results/predictions.csv
+            results/board_bench.csv
+            results/dot_cells.txt
+            tests/*.cpp
+            tests/*.py
+            sw/*.py
+            demo.py
   publish:
     needs: build
     runs-on: ubuntu-24.04
@@ -66,9 +77,9 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- examples/*.json fpga/X4-ULX3S-85F-v20.bit results/board_cells.txt results/cells.txt results/route.json results/route.log results/pack.log results/train.log
+          git add -- examples/three-int8.bin results/verify.log results/serial8.log results/serial217.log results/dotcheck.log results/regression.log results/board_bench.log results/bench.csv results/predictions.csv results/board_bench.csv results/dot_cells.txt tests/*.cpp tests/*.py sw/*.py demo.py
           git diff --cached --quiet && exit 0
-          git commit -m "Record X4 model and FPGA rebuild outputs"
+          git commit -m "Record X4 simulation and UART verification outputs"
           git rev-parse HEAD
           git rev-parse HEAD^{tree}
           git push origin HEAD:main

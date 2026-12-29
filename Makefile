@@ -16,7 +16,14 @@ $(QUANT): rtl/x4_quant.sv tests/quant.cpp
 	$(V) -Wall --cc --exe --build -j $(JOBS) --Mdir build/quant --top-module x4_quant rtl/x4_quant.sv $(abspath tests/quant.cpp)
 sim: $(SIM)
 quant: $(QUANT)
-check: lint sim quant uart-test dot-test
+INPUT = build/input/Vx4_input
+.PHONY: input-test
+$(INPUT): rtl/x4_input.sv rtl/x4_quant.sv tests/input.cpp
+	mkdir -p build/input
+	$(V) -Wall --cc --exe --build -j $(JOBS) --Mdir build/input --top-module x4_input rtl/x4_input.sv rtl/x4_quant.sv $(abspath tests/input.cpp)
+input-test: $(INPUT)
+	$(INPUT)
+check: lint sim quant input-test uart-test dot-test
 	$(PY) tests/verify.py
 synth:
 	mkdir -p build

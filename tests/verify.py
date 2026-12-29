@@ -75,6 +75,58 @@ def benchmark(m, samples):
     return bench
 
 
+def load_faults(m, samples):
+    x = [transform(s["pixels"]) for s in samples[:3]]
+    for fmt in (1, 2):
+        raw = image(m, x, fmt)
+        for seed in (0, 729):
+            # First/last word of each core, including the boundary of the pair.
+            for beat in (0, 1, 14, 15, 16, 17, 30, 31):
+                r, out = execute(raw, 3, fmt, dual=True, seed=seed, fail=410 + beat)
+                assert r["fault"] == 4 and not r["resident"] and out == raw
+                assert r["reads"] == 410 + beat and r["writes"] == r["compute"] == 0
+    print("PASS 32 FP input faults, both cores, continuous and stalled reads")
+
+
+def activation_boundaries():
+    # Isolate the hidden scaling path. Exercise both sides of rounding and
+    # saturation, including shift zero, a sign bit and the largest positive sum.
+    for s in range(32):
+        half = (1 << s) // 2
+        values = [-(1 << 31), -1, 0, (1 << 31) - 1]
+        for n in (0, 1, 126, 127):
+            for delta in (-1, 0, 1):
+                values.append(min((1 << 31) - 1, (n << s) + half + delta))
+        m = dict(
+            w1=[[0] * 16 for _ in range(64)],
+            b1=values,
+            w2=[[1, -1] for _ in range(16)],
+            b2=[(1 << 31) - 1, -(1 << 31)],
+            shift=s,
+        )
+        verify(m, [[0] * 64] * 3, fmt=s % 3, dual=True, seed=s)
+    print("PASS all 32 shifts, rounding boundaries, saturation and signed wrap")
+
+
+def score_boundaries():
+    # Exercise the last comparison before SAVE, including a tie with class 0.
+    for c in range(1, 17):
+        for tie in (False, True):
+            scores = [-(1 << 31)] * c
+            scores[-1] = (1 << 31) - 1
+            if tie:
+                scores[0] = scores[-1]
+            m = dict(
+                w1=[[0] * 8 for _ in range(64)],
+                b1=[0] * 8,
+                w2=[[0] * c for _ in range(8)],
+                b2=scores,
+                shift=0,
+            )
+            verify(m, [[0] * 64] * 3, dual=True, seed=729 if tie else 0)
+    print("PASS 32 last-class and first-index tie checks, including odd batches")
+
+
 def random_models():
     rng = random.Random(421)
     for i in range(64):
@@ -167,5 +219,8 @@ if __name__ == "__main__":
     samples = json.loads(Path("examples/heldout.json").read_text())
     check_conversion()
     faults(m, samples)
+    load_faults(m, samples)
+    activation_boundaries()
+    score_boundaries()
     random_models()
     benchmark(m, samples)

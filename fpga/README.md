@@ -11,11 +11,31 @@ This directory contains an **untested** FPGA configuration. The assumed board is
 | rx | M1 | From host serial TX |
 | tx | L4 | To host serial RX |
 
-## What passed
+## Pipelined RTL
+
+On the same ECP5-85F, speed 6, CABGA381, seed 7, router2 and 100 MHz constraint, the routed internal clock estimate reached **70.86 MHz**. The 100 MHz target failed. The design still uses the direct 25 MHz clock and has no physical board measurement.
+
+| Routed metric | Original | Pipelined |
+|---|---:|---:|
+| Fmax estimate (MHz) | 32.81 | 70.86 |
+| Longest synchronous path (ns) | 30.477 | 14.113 |
+| Margin against 10 ns (ns) | −20.477 | −4.113 |
+| TRELLIS_COMB | 10,475 | 10,636 |
+| TRELLIS_FF | 3,511 | 4,214 |
+| DP16KD | 6 | 6 |
+| MULT18X18D | 17 | 16 |
+
+The longest path now runs from the staging RAM output through the header validation logic to the parameter index clock enable. The report attributes 6.738 ns to logic and 7.375 ns to routing. The input converter uses three registered stages after RAM capture. Its drain overlaps bias issue. The saved benchmarks and predictions matched the new simulation byte for byte.
+
+Run `make board` with the pinned dependencies. Inspect `build/route.json` and the final frequency in `build/route.log`. The script allows a timing failure to collect evidence and checks the 25 MHz operating requirement before packing. A successful round trip alone does not demonstrate 100 MHz timing closure.
+
+## Archived baseline
+
+The links below and the checked-in bitstream refer to the original RTL at commit `1d0f667`. Rebuild to obtain a bitstream for the pipelined RTL.
 
 The build uses Pyosys with the slang frontend and synth_ecp5. nextpnr-ecp5 uses seed 7 and router2, followed by a legality check. The final report has one timing warning, zero routing errors and a **32.81 MHz** internal clock estimate. The 100 MHz timing stress constraint failed. The bitstream uses the board clock directly, with no PLL. The packing script allows a build only when the estimate reaches 25 MHz, the target device string is present and four I/O cells were mapped. Ecppack produced a 447,624-byte compressed bitstream. Unpacking and repacking gave exactly the same bytes.
 
-The routed design used 10,475 TRELLIS_COMB, 3,511 TRELLIS_FF, six DP16KD and 17 MULT18X18D sites. The longest reported synchronous path starts in staging RAM, passes through input conversion and ends in feature storage. The critical path totals about 30.48 ns. Registering conversion stages and adjusting the input sequence is a priority for a higher clock. Timing estimates are for the internal clock. Physical UART timing, power and reset behavior remain unmeasured. The standalone floating-point dot block is excluded from the bitstream.
+The routed design used 10,475 TRELLIS_COMB, 3,511 TRELLIS_FF, six DP16KD and 17 MULT18X18D sites. The longest reported synchronous path starts in staging RAM, passes through input conversion and ends in feature storage. The critical path totals about 30.48 ns. Timing estimates are for the internal clock. Physical UART timing, power and reset behavior remain unmeasured. The standalone floating-point dot block is excluded from the bitstream.
 
 See [route report](../results/route.json), [timing log](../results/route.log) and [packing log](../results/pack.log).
 

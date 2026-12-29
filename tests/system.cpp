@@ -92,6 +92,20 @@ int main(int argc, char **argv) {
                   d.mem_addr == held_addr && d.mem_wdata == held_data,
               "unstable request");
       bool request = d.mem_valid;
+      // Reconstruct the exact address independently of the RTL pointer.
+      // Include held requests and the transfer that reports a bus fault.
+      if (request) {
+        unsigned params = pass ? 0 : 409;
+        unsigned words = format ? 16 : 8;
+        unsigned expected;
+        if (d.mem_write)
+          expected = 512 + 16 * (n + writes / 13) + writes % 13;
+        else if (reads < params)
+          expected = reads;
+        else
+          expected = 512 + 16 * ((reads - params) / words) + (reads - params) % words;
+        check(d.mem_addr == base + expected, "incorrect request sequence");
+      }
       bool ready = !seed || rng() % 5 > 1;
       d.mem_ready = ready;
       d.mem_error = 0;

@@ -4,7 +4,7 @@ The synthesis top for the accelerator alone is `raitul_x4`. The board top is `x4
 
 ## Dual inference core
 
-A single sequencer issues weights from synchronous on-chip RAM to two cores. Each core has a private feature store, hidden vector and class scores. Eight multipliers issue eight products per core on each active weight row. A registered product feeds a 32-bit accumulator. The controller drains that pipeline before adding biases and committing the outputs. Only active rows do useful work. The last class tile may contain padding.
+A single sequencer issues weights from synchronous on-chip RAM to two cores. Each core has a private feature store, hidden vector and class scores. Eight multipliers issue eight products per core on each active weight row. A registered product feeds a 32-bit accumulator. Each lane initializes its accumulator from the corresponding bias before the first product arrives. The sum wraps modulo 2³², so moving the bias preserves the original arithmetic. Only active rows do useful work. The last class tile may contain padding.
 
 Pulse `start` for one clock while idle with `base`, `count`, `dual`, `format_in` and `reuse` set. A busy start is ignored. Holding start through completion can start another job. Count is 1 through 65,535 and base is a 22-bit **64-bit word index**. A job needs 512 + 32 × count consecutive words. The top accepts jobs that end exactly at word 2²² exclusive. Dual mode pairs adjacent samples and processes an odd tail on core 0. The cores run the same program and share the same weights.
 
@@ -24,6 +24,22 @@ The master holds valid, address, direction and write data until ready. A transac
 | 5 | Unexpected controller state |
 
 The 32-bit counters start at zero on job acceptance. Elapsed cycles equal accepted reads + accepted writes + wait cycles + compute cycles. Wait cycles count valid requests with ready low. Accepted errors count as transfers. Counters can wrap on extreme stalls. The terminal busy cycle is included. Time spent transferring host packets is outside the count.
+
+### Input and compute pipeline
+
+The external memory protocol and cycle counts are unchanged. The registered address is meaningful only while `mem_valid` is high. For a successful LOAD transfer on edge t, the loader records the core, offset and data together. A stall inserts an invalid slot and older entries keep moving. A reset or an accepted bus error suppresses the current write and discards all pending entries. The job format stays fixed through the drain.
+
+| Edge | Action |
+|---|---|
+| t | Capture the 64-bit beat from staging RAM |
+| t+1 | Write an INT8 word directly, or decode four floating-point lanes |
+| t+2 | Align each significand and determine whether to round up |
+| t+3 | Register the signed, rounded and saturated INT8 results |
+| t+4 | Hold an even FP half or write an odd half with its matching low half |
+
+The internal `x4_quant` port now includes `clk`. The result is visible after three rising edges including the sampling edge. Validity and pairing live in `x4_input`. After the final LOAD edge, PRIME and bias beats 0 through 2 cover the four cycles to the last FP write. Bias beat 3 fetches the first feature word. The first operand pair is registered at position 4.
+
+DRAIN captures the final product and ACCUM adds it to the bias-seeded sum. STORE captures scores or starts hidden scaling. Appending a zero before the right shift yields the rounding bit at bit 0, even for shift zero. Coarse and fine shifts occupy separate stages. The hidden word is written at the first bias beat of the next tile. The score selector registers the candidate and its index together. Its final comparison overlaps the first SAVE word and finishes before the winner is used at word 8. The strict signed comparison preserves the earliest index in a tie. Both cores prefetch result word 0 during PICK. Result words advance only after successful stores and wrap to word 0 at the core boundary.
 
 ## Memory image
 

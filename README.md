@@ -1,8 +1,12 @@
-# fedra · Raitul X4
+# Fedra X4
 
 **Dual-core INT8 inference accelerator in SystemVerilog** with a Python model compiler, Verilator regressions, UART host driver, offline digit lab and an experimental ECP5 bitstream.
 
-[Download the project](https://github.com/raitulh/fedra/archive/refs/heads/main.zip) · [Architecture](docs/architecture.md) · [Tests](docs/verification.md) · [Board notes](fpga/README.md)
+[Open the offline lab file](Raitul-X4-Lab.html) · [Download the project](https://github.com/raitulh/fedra/archive/refs/heads/main.zip) · [Architecture](docs/architecture.md) · [Tests](docs/verification.md) · [Board notes](fpga/README.md)
+
+[![Fedra X4 concept render](docs/assets/fedra-x4.webp)](Raitul-X4-Lab.html)
+
+*Concept render of the accelerator. The lab uses saved Verilator results and a local model for drawings.*
 
 ## দুই কোরের ইনফারেন্স অ্যাক্সেলারেটর
 
@@ -12,9 +16,9 @@
 
 ### এক মিনিটে চেষ্টা করো
 
-১. ZIP খুলে `Raitul-X4-Lab.html` ব্রাউজারে খোলো। ইন্টারনেট লাগে না। প্রথমে **Images** থেকে ১, তারপর ৩৬০ বেছে দেখো কখন দুই কোর কাজে লাগে।
+১. ZIP খুলে `Raitul-X4-Lab.html` ব্রাউজারে খোলো। ইন্টারনেট লাগে না। **Explore architecture** থেকে দুই কোর কীভাবে কাজ করে দেখো। তারপর **Benchmarks**-এ গিয়ে **Images** থেকে প্রথমে ১ এবং পরে ৩৬০ বেছে নিয়ে সাইকেল তুলনা করো।
 
-২. **Next error** চাপলে মডেলের ভুলগুলো দেখতে পাবে। **Clear grid** দিয়ে নিজে একটি অঙ্ক আঁকো। নিজের আঁকা অঙ্কের ফল JavaScript মডেল দিয়ে গণনা হয়। **Restore sample** চাপলে RTL সিমুলেশনের সংরক্ষিত ফল ফিরে আসবে।
+২. **Open digit lab** থেকে **Next error** চাপলে মডেলের ভুলগুলো দেখতে পাবে। **Clear grid** দিয়ে নিজে একটি অঙ্ক আঁকো। নিজের আঁকা অঙ্কের ফল JavaScript মডেল দিয়ে গণনা হয়। **Restore sample** চাপলে RTL সিমুলেশনের সংরক্ষিত ফল ফিরে আসবে।
 
 ৩. Python 3.10 বা নতুন সংস্করণ থাকলে এই ফোল্ডারে টার্মিনাল খুলে চালাও। Windows-এ প্রয়োজনে `python`-এর জায়গায় `py` লেখো। অতিরিক্ত প্যাকেজ বা GPU দরকার নেই।
 

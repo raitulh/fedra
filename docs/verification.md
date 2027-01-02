@@ -52,7 +52,7 @@ For H hidden units and C classes, one scheduling group costs (H / 8) × 72 + cei
 
 A cold load costs 409 successful reads. One INT8 input needs eight reads and a floating input needs sixteen. Every result takes thirteen writes. Add the wait cycles observed at the memory port. At N = 360 with the cold INT8 model the two-core run takes 68,040 compute + 3,289 read + 4,680 write cycles = 76,009. The wrapper adds one wait cycle to each read, so the same workload across 23 jobs totals 79,298 core cycles with model reuse. This count excludes command parsing and serial transmission.
 
-The offline lab can be rebuilt with `python tools/lab.py` from the saved CSVs and example JSON. For all 360 examples, its JavaScript arithmetic was checked against RTL hidden activations, scores and predictions. Screen checks used 1,250 and 390 pixel widths. The visualizer presents the core sweep, independent of the wrapper runs.
+The offline lab can be rebuilt with `python tools/lab.py` from the saved CSVs, example JSON and bundled artwork and font in `docs/assets`. For all 360 examples, its JavaScript arithmetic was checked against RTL hidden activations, scores and predictions. The updated interface was checked offline at widths of 320, 390, 768, 1,024, 1,366 and 1,920 pixels. The 390 and 1,366 pixel runs exercised all 40 pairs of benchmark settings. The visualizer presents the core sweep, independent of the wrapper runs.
 
 ## Scope
 

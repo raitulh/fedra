@@ -1,71 +1,317 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Raitul X4 · Inference lab</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04070d">
+<meta name="description" content="Compare one- and two-core Fedra X4 simulations and draw an 8 × 8 digit to test the INT8 model offline.">
+<title>Fedra X4 · Inference lab</title>
 <style>
-:root{--paper:#f1f6f8;--ink:#102c3f;--teal:#007768;--blue:#5164a5;--hot:#ab4520;--rule:#d3e4ec;--muted:#506879;--unit:clamp(18px,3vw,34px)}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main,header{max-width:1100px;margin:auto;width:92%}
-header,.line,.tools,.foot,.traceTitle,.pager,.filters{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-header{padding:24px 0 20px}header b{font-size:21px;letter-spacing:-.045em;display:flex;align-items:center;gap:12px}
-svg{width:39px;height:39px;display:block}small,.label,p,.foot{font-size:14px;color:var(--muted)}h1,h2,p{margin:0}
-h1{font-size:clamp(25px,3vw,32px);letter-spacing:-.04em;line-height:1.15}h2{font-size:23px;letter-spacing:-.035em}
-p{margin-top:6px;max-width:74ch}button,select{font:inherit;font-size:14px;font-weight:600;color:var(--ink);border:1px solid #bcd1dd;background:white;border-radius:8px;padding:9px 12px;min-height:41px;cursor:pointer}
-button:hover,select:hover{background:#e7f3f4;border-color:var(--teal)}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #20a79a;outline-offset:3px}
-section{background:white;border:1px solid var(--rule);border-radius:18px;padding:var(--unit);margin-bottom:18px}
-.filters{gap:12px}.filters label{font-size:13px;color:var(--muted);display:grid;gap:4px}.filters select{max-width:100%}
-.compare{display:grid;grid-template-columns:27% 1fr;align-items:center;gap:22px;margin-top:28px}
-#ratio{display:block;font-size:clamp(48px,6vw,70px);font-weight:650;letter-spacing:-.065em;line-height:1.1;color:var(--teal)}
-#saving{font-weight:550;margin-top:4px} .bar{height:21px;background:var(--paper);border-radius:5px;overflow:hidden;margin-top:6px}
-.bar span{height:100%;display:block;background:var(--blue);border-radius:5px;transition:width .3s ease}.bar.dual span{background:var(--teal)}
-.rows{display:grid;gap:14px}.rows .line{font-size:15px}.line b{font-weight:650}
-.note{border-top:1px solid var(--rule);margin-top:24px;padding-top:14px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
-#detail{flex:1;min-width:200px}.traceTitle>div:last-child{text-align:right;font-size:14px;color:var(--muted)}
-#acc{display:block;font-size:28px;line-height:1.1;letter-spacing:-.04em;color:var(--ink)}.trace{display:grid;grid-template-columns:220px 1fr 1.05fr;gap:clamp(20px,4vw,54px);align-items:center;margin:26px 0 22px}
-.canvasArea{display:grid;justify-items:center;gap:12px}canvas{border-radius:12px;width:100%;max-width:224px;aspect-ratio:1;touch-action:none;cursor:crosshair;display:block}
-.pager{gap:8px;justify-content:center}.pager button{min-width:42px;padding:7px}#info{font-size:13px}
-#verdict{font-weight:650;color:var(--teal);font-size:16px}#verdict.error{color:var(--hot)}
-#digit{font-size:72px;letter-spacing:-.075em;line-height:1.1}#activations{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px;max-width:248px}
-#activations i{aspect-ratio:1.32;border-radius:3px}#hidden{margin-top:22px}
-.score{display:grid;grid-template-columns:18px 1fr 64px;align-items:center;gap:10px;font:13px/1.87 ui-monospace,monospace}
-.score b{text-align:right;font-weight:500}.score div{background:var(--paper);position:relative;height:10px;border-radius:3px}
-.score div:after{position:absolute;content:"";background:#a9bec8;top:-2px;bottom:-2px;width:1px;left:50%}
-.score i{background:var(--blue);height:100%;position:absolute;border-radius:2px}.win i{background:var(--teal)}.win,.win b{font-weight:bold;color:var(--teal)}
-.tools{border-top:1px solid var(--rule);padding-top:18px}.scrub{display:flex;align-items:center;gap:16px;flex:1;min-width:min(260px,100%)}
-input{accent-color:var(--teal);min-height:36px;flex:1;min-width:80px}#mode{min-height:41px;border:1px solid var(--ink);background:var(--ink);color:white}
-.foot{margin:12px 2px 30px;align-items:flex-start}.foot span{max-width:68ch}a{color:var(--teal)}
-@media(max-width:820px){.trace{grid-template-columns:1fr 1fr}.trace>div:last-child{grid-column:1/-1}.compare{grid-template-columns:1fr 2fr}.traceTitle>div:last-child{text-align:left}.filters{justify-content:flex-start}}
-@media(max-width:580px){header{padding:15px 0;gap:4px}header small{display:none}section{border-radius:14px}.filters{flex-wrap:nowrap;gap:8px}.filters label:last-child{min-width:0}select{padding:8px 6px;font-size:13px}.compare{grid-template-columns:1fr;margin-top:18px;gap:18px}.trace{grid-template-columns:1fr;gap:20px}.readout{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}#hidden{margin:0}#digit{font-size:58px}.traceTitle>div:last-child{display:flex;align-items:center;gap:8px}.tools .scrub{flex-basis:100%}.tools{gap:8px}#acc{font-size:20px}.foot{font-size:13px}.line{gap:6px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body>
-<header><b><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#102c3f"/><path d="M8 10h5l7 7 7-7h5L22 20l10 10h-5l-7-7-7 7H8l10-10z" fill="#7dedcf"/><circle cx="20" cy="20" r="2" fill="white"/></svg>Raitul X4 <span style="font-weight:400">Inference lab</span></b><small>Offline · Verilator RTL results</small></header>
+/* __FONT_LICENSE__ */
+@font-face{font-family:Space;src:url(data:font/woff;base64,__DISPLAY_FONT__) format('woff');font-weight:700;font-display:swap}
+:root{
+  color-scheme:dark;--ground:#04070d;--ink:#f4f7ff;--soft:#a9b7cf;--blue:#3879ff;--sky:#8fbfff;
+  --mint:#5ae5cf;--line:#233047;--surface:#0c1422;--pad:clamp(22px,6vw,114px);
+  --max:1440px;--nav:78px;scroll-behavior:smooth;scroll-padding-top:var(--nav)
+}
+*{box-sizing:border-box}
+body{margin:0;font:1rem/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--ground)}
+h1,h2,h3,p,figure{margin:0}
+a,button,select,input{font:inherit;color:inherit;touch-action:manipulation}
+a,button,select{transition:background .2s,color .2s,border-color .2s}
+button,select{border:1px solid #2a3953;background:var(--surface);border-radius:9px;cursor:pointer;min-height:43px;padding:9px 15px;font-size:.925rem;font-weight:550}
+select{max-width:100%;padding-right:8px}
+button:hover,select:hover{border-color:#749bd3;background:#15253c}
+:focus-visible{outline:3px solid #80beff;outline-offset:4px}
+a{color:var(--sky);text-underline-offset:4px}
+a:hover{color:white}
+svg{width:1.25em;height:1.25em;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none;display:block}
+[hidden]{display:none!important}
+.wrap{margin-inline:auto;width:min(calc(100% - 2 * var(--pad)),var(--max))}
+.row,.line,.filters,.traceTitle,.pager,.tools,.foot,.actions,nav,.brand,.github,.views,.scrub{display:flex;align-items:center}
+.line,.traceTitle,.tools,.foot,header .wrap{justify-content:space-between;gap:16px}
+header{height:var(--nav);position:sticky;top:0;z-index:5;background:#04070df7;border-bottom:1px solid #ffffff13}
+header .wrap{height:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+header a,nav button,.actions a{text-decoration:none;color:inherit}
+.brand{gap:11px;font:700 1.55rem/1 Space,sans-serif;letter-spacing:.125em;justify-self:start}
+.brand svg{width:32px;height:29px}
+nav{gap:clamp(18px,2.75vw,55px);height:100%}
+nav a,nav button{color:var(--soft);font-size:.955rem;font-weight:500;position:relative;padding:11px 0;border:none;background:none;border-radius:0;white-space:nowrap}
+nav button:hover,nav a:hover,nav [aria-current]{color:white;background:none}
+nav [aria-current]:after{content:'';display:block;position:absolute;left:0;right:0;height:2px;background:var(--blue);bottom:1px}
+.github{gap:9px;justify-self:end;font-size:.94rem;font-weight:550}
+.github svg{width:21px;height:21px}
+.github:hover{color:var(--sky)}
+#overview{position:relative;isolation:isolate;background:#02040a;overflow:hidden}
+.visual,.visual:after,.visual img{position:absolute;inset:0;width:100%;height:100%}
+.visual{z-index:-1;overflow:hidden;max-width:1820px;margin-inline:auto}
+.visual img{object-fit:cover;object-position:50% 50%;transition:transform 1s cubic-bezier(.2,.7,.22,1);transform-origin:72% 37%}
+.visual[data-view="Detail"] img{transform:scale(1.53)}
+.visual[data-view="Board"] img{transform-origin:72% 100%;transform:scale(1.92)}
+.visual:after{content:'';background:linear-gradient(90deg,#02040a 0%,#02040adb 26%,transparent 55%),linear-gradient(180deg,#04070d38,transparent 22%,transparent 69%,#04070d 100%)}
+.hero{min-height:clamp(510px,46vw,850px);display:flex;align-items:center;position:relative;padding-block:6.1vw 8.3vw}
+.kicker{font-size:.81rem;letter-spacing:.155em;text-transform:uppercase;color:var(--sky);font-weight:650;display:flex;align-items:center;gap:11px}
+.kicker:before{content:'';width:25px;height:2px;background:var(--blue)}
+h1,h2,h3{font-family:Space,system-ui,sans-serif;line-height:1.1;letter-spacing:-.05em}
+h1{font-size:clamp(4.55rem,8.25vw,9.3rem);letter-spacing:-.053em;margin:15px 0 17px;line-height:1.01}
+h1 span{color:#80adff;background:linear-gradient(130deg,#bedbff,#3a83ff);background-clip:text;-webkit-text-fill-color:transparent}
+p{max-width:70ch;color:var(--soft);line-height:1.6}
+.hero p{font-size:clamp(1.08rem,1.5vw,1.35rem);max-width:min(34vw,490px);color:#c2cde0;letter-spacing:-.015em}
+.actions{gap:12px;margin-top:34px;flex-wrap:wrap}
+.actions a,.actions button,.primary{font-weight:600;font-size:.986rem;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;min-height:51px;padding:0 22px}
+.primary,#mode{border-color:#3071ff;background:#2864eb;color:white}
+.primary:hover,#mode:hover{background:#3d79f9}
+.actions button{background:#060f20ad;border-color:#ffffff47}
+.actions button:hover{background:#162643;border-color:var(--sky)}
+.controls{position:absolute;right:0;bottom:6.7%;display:flex;align-items:center;gap:18px}
+.controls small{color:#b5c2d8;text-shadow:0 1px 5px #02040a;font-size:.83rem}
+.views{gap:4px;padding:4px;border:1px solid #ffffff30;border-radius:12px;background:#060d1cce;backdrop-filter:blur(12px)}
+.views button{padding:8px 16px;border:none;border-radius:8px;background:none;font-weight:500;color:#b6c4d9;min-height:39px}
+.views button:hover,.views [aria-pressed=true]{background:#c6ddff2b;color:white}
+.section{border-top:1px solid var(--line);padding:clamp(40px,5.3vw,90px) 0}
+#benchmarks{background:linear-gradient(112deg,#0b1423,#070c15 70%)}
+h2{font-size:clamp(2rem,3.45vw,3.65rem);margin-bottom:10px}
+.line,.filters,.traceTitle,.tools,.foot{flex-wrap:wrap}
+.filters{gap:16px}
+.filters label{display:grid;gap:7px;min-width:0}
+.label,.filters label,small,#info,.foot{font-size:.91rem;color:var(--soft)}
+.filters select{color:var(--ink);height:46px;min-width:105px}
+.compare{display:grid;align-items:center;grid-template-columns:30% 1fr;gap:5%;margin-block:40px}
+#ratio{font:700 clamp(3.5rem,6.5vw,6rem)/1.14 Space,system-ui;display:block;letter-spacing:-.035em;color:var(--sky)}
+#saving{font-weight:550;color:#d7eaff}
+.rows{display:grid;gap:21px}
+.rows b{font-weight:600}
+.bar{height:17px;background:#172134;border-radius:5px;overflow:hidden;margin-top:8px}
+.bar span{height:100%;display:block;background:#8194b8;border-radius:5px;transition:width .34s ease}
+.bar.dual span{background:linear-gradient(90deg,#2769ec,#549bff)}
+.note{border-top:1px solid var(--line);padding-top:22px;display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 18px}
+.note b{color:var(--sky);font-weight:600}
+#detail{color:#dbe6fa}
+#hint,.trace p,.caption{font-size:.94rem;color:var(--soft);margin-top:8px;max-width:88ch}
+.traceTitle>div:last-child{font-size:.925rem;color:var(--soft);text-align:right}
+#acc{display:block;font:700 2.1rem/1.2 Space,system-ui,sans-serif;letter-spacing:-.04em;color:var(--mint)}
+.trace{display:grid;grid-template-columns:minmax(220px,.85fr) .85fr 1.2fr;gap:clamp(24px,5vw,96px);align-items:center;margin:34px 0}
+.canvasArea{display:grid;justify-items:center;gap:14px}
+canvas{border-radius:14px;border:1px solid #2c3e5b;width:100%;max-width:285px;aspect-ratio:1;touch-action:none;cursor:crosshair;display:block}
+.pager{width:100%;max-width:285px;justify-content:space-between;gap:8px}
+.pager button{padding:9px 12px}
+#verdict{font-weight:600;color:var(--mint)}
+#verdict.error{color:#ffae82}
+#digit{display:block;font:700 5rem/1.15 Space,sans-serif;letter-spacing:-.055em}
+#activations{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:10px;max-width:258px}
+#activations i{aspect-ratio:1.4;border-radius:3px}
+#hidden{margin-top:20px}
+#scores{margin-top:10px}
+.score{display:grid;grid-template-columns:18px 1fr 68px;align-items:center;gap:10px;font: .9rem/2.1 ui-monospace,monospace}
+.score b{text-align:right;font-weight:500}
+.score div{background:#141f32;position:relative;height:10px;border-radius:3px}
+.score div:after{position:absolute;content:"";background:#8093b4;top:-2px;bottom:-2px;width:1px;left:50%}
+.score i{background:#698abe;height:100%;position:absolute;border-radius:2px}
+.win i{background:var(--mint)}
+.win,.win b{font-weight:bold;color:var(--mint)}
+.tools{border-top:1px solid var(--line);padding-top:22px;gap:10px}
+.scrub{gap:12px;flex:1;min-width:min(270px,100%);margin-right:1vw}
+input{accent-color:var(--blue);min-height:36px;flex:1;min-width:72px}
+.caption{margin-top:18px}
+footer{border-top:1px solid var(--line)}
+.foot{padding:34px 0 50px;align-items:flex-start}
+.foot p{max-width:66ch}
+dialog{background:#0c1422;border:1px solid #314260;border-radius:20px;color:var(--ink);padding:clamp(20px,4vw,42px);width:min(700px,94vw);max-height:90dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#000b;backdrop-filter:blur(8px)}
+dialog h2{font-size:clamp(1.8rem,3.8vw,2.6rem);margin:0}
+dialog .line{flex-wrap:nowrap}
+#close{min-width:42px;padding:10px}
+dialog p{margin-top:16px}
+.path{margin:25px 0 20px;display:grid;gap:20px}
+.path button{font-size:1rem;background:#101e35;border-color:#314563;position:relative;padding:12px}
+.path button:not(:last-child):after{content:'';position:absolute;height:21px;width:1px;top:100%;left:50%;background:#6392d8}
+.path button:hover,.path button[aria-pressed=true]{background:#163878;border-color:#699bff}
+.cores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cores span{background:#05112a8a;padding:6px;border-radius:5px}
+.path .lanes{display:flex;gap:4px;margin:8px auto 5px;max-width:73%}
+.lanes i{flex:1;height:13px;background:#7fb6ff;border-radius:2px}
+#stageText{min-height:6em;font-size:1rem;margin-top:9px}
+dialog h3{font-size:1.5rem}
+dialog a{display:inline-block;margin-top:12px}
+body:has(dialog[open]){overflow:hidden}
+@media(min-width:1820px){
+  .visual:after{background:linear-gradient(90deg,#02040a 0%,#02040acc 29%,transparent 54%,transparent 90%,#02040a),linear-gradient(180deg,transparent 69%,#04070d)}
+}
+@media(max-width:1040px){
+  :root{--pad:4.3vw;--nav:72px}
+  nav{gap:22px}
+  .brand{font-size:1.3rem}
+  .hero p{max-width:40vw}
+  .actions{gap:10px}
+  .actions button,.actions a{padding:0 15px}
+  .trace{grid-template-columns:1fr 1fr}
+  .trace>div:last-child{grid-column:1/-1}
+  .trace .canvasArea{justify-self:end;width:100%}
+  .score{line-height:1.85}
+}
+@media(max-width:860px){
+  .github span{display:none}
+  .github{padding:7px}
+  .brand{font-size:1.2rem;gap:8px}
+  .brand svg{width:26px}
+  nav a,nav button{font-size:.89rem}
+  nav{gap:17px}
+  .compare{grid-template-columns:1fr 1.7fr}
+  .controls{bottom:26px}
+  .visual:after{background:linear-gradient(90deg,#02040ae6,#02040ac4 35%,transparent 70%),linear-gradient(180deg,#04070d30,transparent 68%,#04070d)}
+  .traceTitle>div:last-child{text-align:left}
+}
+@media(max-width:720px){
+  :root{--nav:104px;--pad:5.3vw}
+  header .wrap{grid-template-columns:1fr auto;grid-template-rows:54px 44px;gap:0}
+  nav{grid-row:2;grid-column:1/-1;justify-content:space-between;gap:5px}
+  nav button,nav a{font-size:clamp(.775rem,3.55vw,.965rem);padding:11px 0}
+  .github span{display:block}
+  .github{font-size:.89rem;gap:6px;padding:5px 0 5px 7px}
+  .github svg{width:18px}
+  .brand{font-size:1.25rem}
+  .hero{min-height:0;padding:clamp(248px,76vw,405px) 0 36px;display:block}
+  .hero p{max-width:38ch;font-size:1.07rem}
+  h1{font-size:clamp(3.85rem,16.5vw,5.65rem);margin:11px 0 13px}
+  .visual{height:clamp(238px,72vw,390px);bottom:auto}
+  .visual:after{background:linear-gradient(180deg,#04070d40,transparent 12%,transparent 56%,#02040a 100%)}
+  .visual img{object-position:80% 50%}
+  .visual[data-view="Detail"] img{transform-origin:60% 38%}
+  .visual[data-view="Board"] img{transform-origin:64% 92%}
+  .controls{left:0;bottom:auto;top:clamp(180px,58vw,324px);justify-content:space-between;gap:5px;flex-direction:row-reverse}
+  .controls small{font-size:.75rem}
+  .views{gap:0;padding:3px}
+  .views button{font-size:.82rem;min-height:34px;padding:7px 12px}
+  .actions{margin-top:23px}
+  .actions a,.actions button{font-size:.91rem;min-height:47px;flex:1 0 auto;padding:0 13px}
+  .kicker{font-size:.75rem;letter-spacing:.13em}
+  .filters{width:100%;gap:10px;flex-wrap:nowrap}
+  .filters label{font-size:.865rem}
+  .filters label:nth-child(2){flex:1}
+  .filters select{min-width:84px;width:100%;font-size:.88rem;padding-left:9px}
+  .line{gap:14px}
+  .compare{grid-template-columns:1fr;gap:22px;margin:26px 0}
+  #lab{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+  .trace{display:contents}
+  .tools{grid-row:3;border:0;padding:0}
+  .caption{margin:0}
+  .traceTitle>div:last-child{display:flex;align-items:center;gap:10px}
+  #acc{font-size:1.7rem}
+  .readout{display:grid;grid-template-columns:1fr 1.2fr;gap:12px;align-items:center}
+  #hidden{margin:0}
+  #digit{font-size:3.75rem}
+  #verdict{font-size:.9rem}
+  #hidden .label,#hidden p{font-size:.81rem}
+  .tools{gap:8px}
+  .tools .scrub{flex-basis:100%;margin-right:0;gap:9px}
+  .tools button{flex:1 1 auto;font-size:.875rem;padding:8px}
+  .note{font-size:.94rem}
+  .rows{font-size:.955rem}
+  .foot{gap:20px}
+  .path .lanes{gap:2px}
+}
+@media(max-width:385px){
+  .views button{padding:6px 8px}
+  .controls small{font-size:.73rem;max-width:65px;line-height:1.2;text-align:right}
+  .actions a,.actions button{padding:0 9px;font-size:.855rem}
+  .tools button{font-size:.81rem;padding:7px 5px}
+  #mode{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  :root{scroll-behavior:auto}
+  *,*:before,*:after{transition:none!important}
+}
+</style></head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="#overview" aria-label="Fedra overview"><svg viewBox="0 0 38 34" aria-hidden="true"><path d="M0 33V0h38l-5 7H8v6h21l-5 7H8v13Z" fill="currentColor" stroke="none"/></svg>FEDRA</a>
+<nav aria-label="Lab sections">
+  <a href="#overview" aria-current="location">Overview</a>
+  <button data-architecture aria-haspopup="dialog">Architecture</button>
+  <a href="#benchmarks">Benchmarks</a>
+  <a href="#lab">Digit lab</a>
+</nav>
+<a class="github" href="https://github.com/raitulh/fedra" target="_blank" rel="noopener" aria-label="Fedra source on GitHub">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><span>GitHub</span>
+</a>
+</div></header>
 <main>
-<section>
-<div class="line"><div><h1>One core or two?</h1><p>Compare clock cycles for the same batch of digits.</p></div>
-<div class="filters">
-<label>Images<select id="batch" aria-label="Images in batch"></select></label>
-<label>Input and memory<select id="profile"><option>INT8 · cold start</option><option>INT8 · cached model</option><option>INT8 · memory stalls</option><option>FP16 → INT8 · cold</option><option>BF16 → INT8 · cold</option></select></label></div></div>
-<div class="compare">
-<div aria-live="polite"><span class="label">Cycle ratio</span><strong id="ratio"></strong><div id="saving"></div></div>
-<div class="rows">
-<div><div class="line"><b>One core</b><span id="t1"></span></div><div class="bar"><span id="b1"></span></div></div>
-<div><div class="line"><b>Two cores</b><span id="t2"></span></div><div class="bar dual"><span id="b2"></span></div></div></div></div>
-<div class="note"><b>Two-core run</b><span id="detail"></span></div>
-<p id="hint"></p>
+<section id="overview" aria-label="Overview">
+  <figure class="visual" data-view="Package"><img src="data:image/webp;base64,__CHIP__" alt="Concept illustration of a Fedra X4 package on a circuit board"></figure>
+  <div class="wrap hero">
+    <div>
+      <div class="kicker">Dual-core INT8 accelerator</div>
+      <h1>Fedra <span>X4</span></h1>
+      <p>Draw a digit and see how the model reads it. Compare one core with two using saved RTL simulations.</p>
+      <div class="actions"><a class="primary" href="#lab">Open digit lab</a><button data-architecture aria-haspopup="dialog">Explore architecture</button></div>
+    </div>
+    <div class="controls"><small>Concept render</small>
+      <div class="views" role="group" aria-label="Chip view"><button aria-pressed="true">Package</button><button aria-pressed="false">Detail</button><button aria-pressed="false">Board</button></div>
+    </div>
+  </div>
 </section>
-<section>
-<div class="traceTitle"><div><h2>Inspect a prediction</h2><p>Explore the full test set or draw an 8 × 8 digit to run the local model.</p></div><div><b id="acc"></b>353 of 360 held-out digits</div></div>
-<div class="trace">
-<div class="canvasArea"><canvas width="400" height="400" tabindex="0" id="grid" aria-label="Digit pixels. Use arrows and Space to edit."></canvas>
-<div class="pager"><button aria-label="Previous sample" id="prev">←</button><span id="info"></span><button aria-label="Next sample" id="next">→</button></div></div>
-<div class="readout"><div><div class="label" id="source">RTL prediction</div><b id="digit"></b><div id="verdict"></div></div><div id="hidden"><div class="label">32 hidden activations</div><div id="activations"></div><p>Brighter cells are more active.</p></div></div>
-<div><div class="line"><b>Class scores</b><small>Signed logits</small></div><div id="scores"></div></div></div>
-<div class="tools"><label class="scrub">Sample <span id="counter"></span><input type="range" id="seek" min="1" max="360" value="1" aria-label="Select sample"></label>
-<button id="mistake">Next error</button><button id="clear">Clear grid</button><button id="mode">Restore sample</button></div>
-<p>Drawing runs a JavaScript copy of the integer model. Selecting a sample restores its saved hardware simulation.</p>
+<section class="section" id="benchmarks" aria-labelledby="compare-title">
+<div class="wrap">
+  <div class="line">
+    <div><h2 id="compare-title">One core or two?</h2><p>Compare clock cycles for the same batch of digits in Verilator.</p></div>
+    <div class="filters">
+      <label>Images<select id="batch" aria-label="Images in batch"></select></label>
+      <label>Input and memory<select id="profile"><option>INT8 · cold start</option><option>INT8 · cached model</option><option>INT8 · memory stalls</option><option>FP16 → INT8 · cold</option><option>BF16 → INT8 · cold</option></select></label>
+    </div>
+  </div>
+  <div class="compare">
+    <div aria-live="polite"><span class="label">Cycle ratio</span><strong id="ratio"></strong><div id="saving"></div></div>
+    <div class="rows">
+      <div><div class="line"><b>One core</b><span id="t1"></span></div><div class="bar"><span id="b1"></span></div></div>
+      <div><div class="line"><b>Two cores</b><span id="t2"></span></div><div class="bar dual"><span id="b2"></span></div></div>
+    </div>
+  </div>
+  <div class="note"><b>Two-core run</b><span id="detail"></span></div>
+  <p id="hint"></p>
+</div>
 </section>
-<div class="foot"><span>Cycles exclude host transfers. These measurements compare X4 scheduling modes in simulation. Board throughput and GPU comparisons require separate tests.</span><span><a href="https://doi.org/10.24432/C50P49">UCI Digits</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>E. Alpaydin &amp; C. Kaynak, 1998</span></div>
+<section class="section wrap" id="lab" aria-labelledby="digit-title">
+  <div class="traceTitle">
+    <div><h2 id="digit-title">Inspect a prediction</h2><p>Choose a test sample or draw an 8 × 8 digit to run the local model.</p></div>
+    <div><b id="acc"></b>353 of 360 held-out digits</div>
+  </div>
+  <div class="trace">
+    <div class="canvasArea">
+      <canvas width="400" height="400" tabindex="0" id="grid" aria-label="Digit pixels. Use arrows and Space to edit."></canvas>
+      <div class="pager">
+        <button aria-label="Previous sample" id="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span id="info"></span>
+        <button aria-label="Next sample" id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div class="readout">
+      <div aria-live="polite"><div class="label" id="source">RTL prediction</div><b id="digit"></b><div id="verdict"></div></div>
+      <div id="hidden"><div class="label">32 hidden activations</div><div id="activations"></div><p>Brighter cells are more active.</p></div>
+    </div>
+    <div><div class="line"><b>Class scores</b><small>Signed logits</small></div><div id="scores"></div></div>
+  </div>
+  <div class="tools">
+    <label class="scrub">Sample <span id="counter"></span><input type="range" id="seek" min="1" max="360" value="1" aria-label="Select sample"></label>
+    <button id="mistake">Next error</button><button id="clear">Clear grid</button><button id="mode">Restore sample</button>
+  </div>
+  <p class="caption">Drawing runs a JavaScript copy of the integer model. Selecting a sample restores its saved RTL prediction. Use the arrow keys and Space to edit a pixel.</p>
+</section>
 </main>
+<footer><div class="wrap foot">
+  <p>Fedra · Raitul X4 Inference Lab<br>These simulations exclude host transfers. Physical board throughput has yet to be measured.</p>
+  <span><a href="https://doi.org/10.24432/C50P49">UCI Digits</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>E. Alpaydin &amp; C. Kaynak, 1998</span>
+</div></footer>
+<dialog id="architecture" aria-labelledby="arch-title">
+  <div class="line"><h2 id="arch-title">Inside Fedra X4</h2><button id="close" aria-label="Close architecture" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <p>Follow a pair of digit images through the accelerator. Select a stage to inspect its role.</p>
+  <div class="path" role="group" aria-label="Data path">
+    <button>Shared weight memory</button>
+    <button class="cores"><span>Core 0<span class="lanes" aria-hidden="true"></span></span><span>Core 1<span class="lanes" aria-hidden="true"></span></span></button>
+    <button>Class scores</button>
+  </div>
+  <div aria-live="polite"><h3 id="stageTitle"></h3><p id="stageText"></p></div>
+  <a href="https://github.com/raitulh/fedra/blob/main/docs/architecture.md" target="_blank" rel="noopener">Read the architecture notes</a>
+</dialog>
 <script>
 'use strict';
 const [bench,samples,model]=__RESULTS__;
@@ -90,9 +336,9 @@ function infer(pix){
 }
 let idx=0,pixels=[],custom=false,cursor=-1,drawing=false,eraser=false;
 function paint(){
- ctx.fillStyle='#102c3f';ctx.fillRect(0,0,400,400);
+ ctx.fillStyle='#0b1524';ctx.fillRect(0,0,400,400);
  pixels.forEach((v,i)=>{let x=14+47*(i%8),y=14+47*Math.floor(i/8);
- ctx.fillStyle='rgba(130,255,221,'+(.07+.93*v/16)+')';ctx.fillRect(x,y,43,43);
+ ctx.fillStyle='rgba(88,229,207,'+(.07+.93*v/16)+')';ctx.fillRect(x,y,43,43);
  if(i===cursor){ctx.lineWidth=3;ctx.strokeStyle='white';ctx.strokeRect(x,y,43,43)}});
 }
 function render(){
@@ -119,4 +365,57 @@ grid.onkeydown=e=>{const steps={ArrowDown:8,ArrowUp:-8,ArrowLeft:-1,ArrowRight:1
  if(e.key===' '){custom=true;pixels[cursor]=pixels[cursor]>=8?0:16}else cursor=(cursor+steps[e.key]+64)%64;render()}};
 grid.onblur=()=>{cursor=-1;paint()};
 put('acc',(100*samples.filter(s=>s[2]===s[3]).length/samples.length).toFixed(2)+'%');show(0);
-</script></body></html>
+
+const viewButtons = document.querySelectorAll('.views button');
+viewButtons.forEach(button => {
+  button.onclick = () => {
+    document.querySelector('.visual').dataset.view = button.textContent;
+    viewButtons.forEach(el => el.setAttribute('aria-pressed', el === button));
+  };
+});
+const dialog = $('architecture');
+document.querySelectorAll('[data-architecture]').forEach(el => {
+  el.onclick = () => dialog.showModal();
+});
+$('close').onclick = () => dialog.close();
+dialog.onclick = event => {
+  const b = dialog.getBoundingClientRect();
+  if (event.target === dialog && (event.clientX < b.left || event.clientX > b.right ||
+      event.clientY < b.top || event.clientY > b.bottom)) dialog.close();
+};
+document.querySelectorAll('.lanes').forEach(row => {
+  for (let lane = 0; lane < 8; lane++) row.appendChild(document.createElement('i'));
+});
+const stages = [
+  ['One model, two images', 'A cold start reads 409 words into on-chip memory. Both cores receive the same weights. Each core keeps its own 64 input features for a different digit.'],
+  ['Eight lanes per core', 'Each core multiplies eight signed INT8 pairs per active weight row and adds the products into INT32 accumulators. An unpaired final image runs on core 0.'],
+  ['Ten scores per digit', 'The digit model maps 64 inputs to 32 hidden activations, then ten class scores. The largest score wins. When two scores tie, the lower digit wins.']
+];
+const blocks = document.querySelectorAll('.path button');
+function selectStage(i) {
+  blocks.forEach((button, j) => button.setAttribute('aria-pressed', i === j));
+  put('stageTitle', stages[i][0]);
+  put('stageText', stages[i][1]);
+}
+blocks.forEach((button, i) => button.onclick = () => selectStage(i));
+selectStage(1);
+const links = [...document.querySelectorAll('nav a')];
+const panels = links.map(link => document.querySelector(link.hash));
+function syncNav() {
+  const edge = document.querySelector('header').offsetHeight + 40;
+  let index = 0;
+  panels.forEach((panel, i) => {
+    if (panel.getBoundingClientRect().top <= edge) index = i;
+  });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 1) index = panels.length - 1;
+  links.forEach((link, i) => {
+    if (i === index) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+addEventListener('scroll', syncNav, {passive:true});
+addEventListener('resize', syncNav);
+syncNav();
+</script>
+</body>
+</html>

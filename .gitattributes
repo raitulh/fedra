@@ -2,3 +2,5 @@
 *.bit binary
 *.bin binary
 *.csv -text
+*.webp binary
+*.woff binary

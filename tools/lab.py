@@ -1,5 +1,6 @@
 """Build the offline trace viewer. The HTML template requires no network assets."""
 
+import base64
 import csv
 import json
 from pathlib import Path
@@ -49,6 +50,14 @@ for row in read_rows("bench"):
     )
 template = (root / "tools/lab.template.html").read_text(encoding="utf-8")
 data = json.dumps([bench, traces, model], separators=(",", ":")).replace("<", r"\u003c")
-(root / "Raitul-X4-Lab.html").write_text(
-    template.replace("__RESULTS__", data), encoding="utf-8"
-)
+assets = root / "docs/assets"
+# Embed the product illustration and typeface to keep the lab usable from file://.
+for token, filename in [
+    ("__CHIP__", "fedra-x4.webp"),
+    ("__DISPLAY_FONT__", "space-grotesk-bold.woff"),
+]:
+    encoded = base64.b64encode((assets / filename).read_bytes()).decode("ascii")
+    template = template.replace(token, encoded)
+license_text = (assets / "space-grotesk-LICENSE.txt").read_text(encoding="utf-8")
+html = template.replace("__RESULTS__", data).replace("__FONT_LICENSE__", license_text)
+(root / "Raitul-X4-Lab.html").write_text(html, encoding="utf-8", newline="\n")
